@@ -1,0 +1,13 @@
+import {useState, type FormEvent} from 'react';
+import {createRoot} from 'react-dom/client';
+import {api,setSession,type User,type Workspace} from './api';
+import './styles.css';
+
+function AdminApp(){
+ const [user,setUser]=useState<User|null>(null),[rows,setRows]=useState<(Workspace&{contacts:number})[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ async function refresh(){setRows(await api('/platform/workspaces/'));}
+ async function run(task:()=>Promise<void>){setBusy(true);setError('');try{await task()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ function login(e:FormEvent<HTMLFormElement>){e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));void run(async()=>{const result=await api<{token:string;user:User}>('/auth/login/','POST',data);if(!result.user.is_platform_admin)throw new Error('Platform administrator access is required. Sellers must use the seller app.');setSession(result.token,'');await refresh();setUser(result.user)})}
+ return <main style={{maxWidth:1100,margin:'60px auto',padding:24}}><span className="eyebrow">WBM PLATFORM ADMINISTRATION</span><h1>{user?'Workspace registry':'Administrator sign in'}</h1><p style={{margin:'16px 0 24px'}}>Manage seller workspaces and platform access.</p>{error&&<div className="alert error" role="alert">{error}</div>}{!user?<form className="auth-form" onSubmit={login}><label>Username<input name="username" required autoComplete="username"/></label><label>Password<input name="password" type="password" required autoComplete="current-password"/></label><button className="primary full" disabled={busy}>Sign in</button></form>:<><div style={{display:'flex',gap:12,marginBottom:24}}><button className="secondary" disabled={busy} onClick={()=>void run(refresh)}>Refresh</button><button className="secondary" disabled={busy} onClick={()=>void run(async()=>{await api('/auth/logout/','POST');setSession('','');setRows([]);setUser(null)})}>Sign out</button></div><section className="panel table-wrap"><table><thead><tr><th>WORKSPACE</th><th>PLAN</th><th>CONTACTS</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody>{rows.map(w=><tr key={w.id}><td>{w.name}</td><td>{w.plan}</td><td>{w.contacts} / {w.max_contacts}</td><td>{w.suspended?'Suspended':'Active'}</td><td><button className="secondary" disabled={busy} onClick={()=>void run(async()=>{await api('/platform/workspaces/','PATCH',{workspace_id:w.id,suspended:!w.suspended});await refresh()})}>{w.suspended?'Reactivate':'Suspend'}</button></td></tr>)}</tbody></table></section><p style={{marginTop:20}}>Suspension changes are audited by the backend. Customer data is preserved.</p></>}</main>
+}
+createRoot(document.getElementById('root')!).render(<AdminApp/>);

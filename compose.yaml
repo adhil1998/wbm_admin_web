@@ -1,0 +1,7 @@
+services:
+  web:
+    build: .
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-http://host.docker.internal:8000}
+    ports: [127.0.0.1:8081:80]
+    extra_hosts: [host.docker.internal:host-gateway]
