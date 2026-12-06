@@ -7,8 +7,14 @@ type Overview = {
   overdue: number;
   upcoming: number;
   completed: number;
-  templates: {id: string; name: string; validity_months: number}[];
+  templates: {id: string; name: string; validity_months: number | null; validity_days: number | null}[];
 };
+
+function validityLabel(template: Overview['templates'][number]) {
+  const value = template.validity_days ?? template.validity_months;
+  const unit = template.validity_days != null ? 'day' : 'month';
+  return `${value} ${unit}${value === 1 ? '' : 's'}`;
+}
 
 export function WorkspaceReminders({workspaceId}: {workspaceId: string}) {
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -47,7 +53,7 @@ export function WorkspaceReminders({workspaceId}: {workspaceId: string}) {
         <thead><tr><th>Name</th><th>Validity</th></tr></thead>
         <tbody>{overview.templates.map(template => <tr key={template.id}>
           <td>{template.name}</td>
-          <td>{template.validity_months} {template.validity_months === 1 ? 'month' : 'months'}</td>
+          <td>{validityLabel(template)}</td>
         </tr>)}</tbody>
       </table>
     </div> : <p>No templates have been created for this workspace.</p>}
