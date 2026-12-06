@@ -1,5 +1,6 @@
 import {useState, type FormEvent} from 'react';
 import {type Plan, type Workspace} from './api';
+import {WorkspaceReminders} from './WorkspaceReminders';
 
 export type Details = {
   workspace: Workspace & {created_at:string};
@@ -10,7 +11,7 @@ export type Details = {
 };
 
 export function WorkspaceDetails({details, plans, busy, save, adjustValidity, close}:{details:Details; plans:Plan[]; busy:boolean; save:(data:Record<string,unknown>)=>void; adjustValidity:(data:Record<string,unknown>)=>void; close:()=>void}) {
-  const [tab,setTab]=useState<'overview'|'activity'>('overview');
+  const [tab,setTab]=useState<'overview'|'activity'|'reminders'>('overview');
   const w=details.workspace;
   const currentSubscription=details.subscriptions.find(s=>!s.closed_at);
   function localDate(value:string){const date=new Date(value);return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);}
@@ -28,7 +29,7 @@ export function WorkspaceDetails({details, plans, busy, save, adjustValidity, cl
   return <section className="panel workspace-details" aria-label="Workspace details">
     <button className="secondary" disabled={busy} onClick={close}>Back to workspaces</button>
     <header className="workspace-heading"><div><h2>{w.name}</h2><p className="workspace-id">{w.id}</p></div><span className="workspace-status">{w.suspended?'Suspended':'Active'}</span></header>
-    <nav className="admin-tabs" aria-label="Workspace sections"><button aria-pressed={tab==='overview'} onClick={()=>setTab('overview')}>Overview</button><button aria-pressed={tab==='activity'} onClick={()=>setTab('activity')}>Recent activity</button></nav>
+    <nav className="admin-tabs" aria-label="Workspace sections"><button aria-pressed={tab==='overview'} onClick={()=>setTab('overview')}>Overview</button><button aria-pressed={tab==='reminders'} onClick={()=>setTab('reminders')}>Purchases and reminders</button><button aria-pressed={tab==='activity'} onClick={()=>setTab('activity')}>Recent activity</button></nav>
     {tab==='overview'?<><div className="workspace-metrics">
       <div><span>Contacts</span><strong>{details.metrics.contacts} <small>/ {w.max_contacts}</small></strong></div>
       <div><span>Consented contacts</span><strong>{details.metrics.consented}</strong></div>
@@ -53,7 +54,7 @@ export function WorkspaceDetails({details, plans, busy, save, adjustValidity, cl
     <h3 className="workspace-section-title">Team ({details.members.length})</h3>
     <div className="table-wrap"><table><thead><tr><th>Username</th><th>Email</th><th>Role</th></tr></thead><tbody>{details.members.map(m=><tr key={m.id}><td>{m.username}</td><td>{m.email}</td><td>{m.role}</td></tr>)}</tbody></table></div>
     {!details.members.length&&<p>No team members.</p>}
-    </>:<><h3 className="workspace-section-title">Recent activity (latest 50)</h3>
+    </>:tab==='reminders'?<WorkspaceReminders workspaceId={w.id}/>:<><h3 className="workspace-section-title">Recent activity (latest 50)</h3>
     <div className="workspace-activity-list">{details.activity.length?details.activity.map(event=><div key={event.id} className="workspace-event"><strong>{event.action}</strong><p>{event.actor||'Deleted user'} · {new Date(event.created_at).toLocaleString()}</p><details><summary>Event details</summary><pre>{JSON.stringify(event.detail,null,2)}</pre></details></div>):<p>No activity recorded.</p>}</div></>}
   </section>;
 }
